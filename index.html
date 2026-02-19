@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D&D Character Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ========== CSS VARIABLES ========== */
+:root {
+  --bg-deepest: #080810;
+  --bg-dark: #0e0e1a;
+  --bg-card: #161625;
+  --bg-card-alt: #1a1a2e;
+  --bg-card-hover: #1e1e36;
+  --bg-input: #12121f;
+  --border: #2a2a48;
+  --border-bright: #3a3a60;
+  --gold: #d4a84b;
+  --gold-dim: #8a6d2f;
+  --gold-bright: #f0d078;
+  --gold-glow: rgba(212, 168, 75, 0.25);
+  --red: #c44040;
+  --red-dim: #5a2020;
+  --red-bright: #ff6060;
+  --green: #4a8c5a;
+  --green-bright: #6dcc82;
+  --blue: #5a7abb;
+  --purple: #9a6acc;
+  --text: #e0d8c8;
+  --text-secondary: #9a9288;
+  --text-dim: #5a5650;
+  --rarity-common: #9a9a8a;
+  --rarity-uncommon: #4a9c5a;
+  --rarity-rare: #4a7acc;
+  --rarity-veryRare: #9a5acc;
+  --rarity-legendary: #d4a84b;
+  --font-display: 'Cinzel Decorative', serif;
+  --font-heading: 'Cinzel', serif;
+  --font-body: 'Alegreya', serif;
+  --font-label: 'Alegreya SC', serif;
+}
+
+/* ========== RESET & BASE ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--bg-deepest);
+  min-height: 100vh;
+  line-height: 1.5;
+  background-image:
+    radial-gradient(ellipse at 15% 10%, rgba(100, 60, 20, 0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 85% 80%, rgba(40, 30, 80, 0.06) 0%, transparent 60%);
+}
+input[type="number"] {
+  font-family: var(--font-heading);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  text-align: center;
+  padding: 2px 4px;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+input[type="number"]:focus { outline: none; border-color: var(--gold-dim); box-shadow: 0 0 6px var(--gold-glow); }
+
+/* ========== UPLOAD SCREEN ========== */
+#upload-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+  animation: fadeIn 0.8s ease;
+}
+.upload-container {
+  text-align: center;
+  max-width: 520px;
+}
+.upload-sigil {
+  width: 120px; height: 120px;
+  margin: 0 auto 2rem;
+  position: relative;
+}
+.upload-sigil::before {
+  content: '⚔';
+  font-size: 4rem;
+  display: block;
+  line-height: 120px;
+  color: var(--gold);
+  filter: drop-shadow(0 0 20px var(--gold-glow));
+  animation: pulse 3s ease-in-out infinite;
+}
+.upload-title {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  color: var(--gold);
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+.upload-subtitle {
+  color: var(--text-secondary);
+  margin-bottom: 2rem;
+  font-size: 1.05rem;
+}
+.drop-zone {
+  border: 2px dashed var(--gold-dim);
+  border-radius: 12px;
+  padding: 3rem 2rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  background: var(--bg-card);
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--gold);
+  background: var(--bg-card-hover);
+  box-shadow: 0 0 30px var(--gold-glow);
+}
+.drop-zone-text {
+  font-family: var(--font-heading);
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+}
+.drop-zone-text span { display: block; font-size: 0.85rem; color: var(--text-dim); margin-top: 0.5rem; }
+.drop-zone input[type="file"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
+.stored-chars {
+  margin-top: 2rem;
+  text-align: left;
+}
+.stored-chars h3 {
+  font-family: var(--font-heading);
+  color: var(--gold-dim);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.stored-char-btn {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; padding: 0.6rem 1rem;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); cursor: pointer;
+  font-family: var(--font-body); font-size: 1rem;
+  margin-bottom: 0.4rem; transition: all 0.2s;
+}
+.stored-char-btn:hover { border-color: var(--gold-dim); background: var(--bg-card-hover); }
+.stored-char-btn .char-info-preview { color: var(--text-secondary); font-size: 0.85rem; }
+.delete-char-btn {
+  background: none; border: none; color: var(--text-dim); cursor: pointer;
+  font-size: 1.1rem; padding: 0 0.3rem; transition: color 0.2s;
+}
+.delete-char-btn:hover { color: var(--red); }
+
+/* ========== SHEET LAYOUT ========== */
+#character-sheet { display: none; max-width: 1200px; margin: 0 auto; padding: 1rem; animation: fadeIn 0.5s ease; }
+
+.sheet-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.6rem 0; margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.toolbar-btn {
+  font-family: var(--font-label); font-size: 0.8rem;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-secondary); padding: 0.35rem 0.9rem;
+  border-radius: 4px; cursor: pointer; transition: all 0.2s;
+  letter-spacing: 0.04em;
+}
+.toolbar-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+/* ========== HEADER ========== */
+.sheet-header {
+  text-align: center;
+  padding: 1.5rem 1rem 1rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+  background: linear-gradient(180deg, rgba(212,168,75,0.04) 0%, transparent 100%);
+}
+.char-name {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-shadow: 0 0 40px var(--gold-glow);
+}
+.char-info-line {
+  font-family: var(--font-heading);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  margin-top: 0.3rem;
+  letter-spacing: 0.02em;
+}
+.char-info-line .sep { color: var(--text-dim); margin: 0 0.4rem; }
+
+/* ========== ABILITY SCORES ========== */
+.abilities-row {
+  display: flex; justify-content: center; gap: 0.8rem;
+  padding: 1.2rem 0;
+  flex-wrap: wrap;
+}
+.ability-block {
+  width: 100px; text-align: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.4rem 0.5rem;
+  position: relative;
+  transition: border-color 0.2s;
+}
+.ability-block:hover { border-color: var(--border-bright); }
+.ability-block.save-prof { border-color: var(--gold-dim); }
+.ability-block.save-prof::after {
+  content: ''; position: absolute; top: -1px; left: 20%; right: 20%;
+  height: 2px; background: var(--gold); border-radius: 0 0 2px 2px;
+}
+.ability-name {
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.ability-mod {
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.ability-score {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: -2px;
+}
+.ability-save {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  font-family: var(--font-label);
+}
+
+/* ========== MAIN GRID ========== */
+.sheet-body {
+  display: grid;
+  grid-template-columns: 240px 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .sheet-body { grid-template-columns: 1fr 1fr; }
+  .col-left { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1rem; }
+  .col-left > * { flex: 1; min-width: 200px; }
+}
+@media (max-width: 600px) {
+  .sheet-body { grid-template-columns: 1fr; }
+  .abilities-row { gap: 0.5rem; }
+  .ability-block { width: 85px; }
+}
+
+/* ========== CARD (reusable) ========== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.card-title {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ========== COMBAT STATS ========== */
+.combat-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+.stat-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+  padding: 0.6rem 0.4rem;
+}
+.stat-box.wide { grid-column: 1 / -1; }
+.stat-label {
+  font-family: var(--font-label);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.stat-value {
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* ========== HP SECTION ========== */
+.hp-section { margin-bottom: 0.8rem; }
+.hp-bar-track {
+  height: 8px;
+  background: var(--red-dim);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+.hp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--green));
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.hp-inputs {
+  display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+}
+.hp-inputs input {
+  width: 52px; font-size: 1.1rem; padding: 3px 2px;
+}
+.hp-inputs .hp-current-input { color: var(--green-bright); font-weight: 700; }
+.hp-inputs .hp-max-display { color: var(--text-secondary); }
+.hp-inputs .hp-sep { color: var(--text-dim); }
+.temp-hp-row {
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  margin-top: 0.4rem; font-size: 0.85rem;
+}
+.temp-hp-row label { font-family: var(--font-label); color: var(--text-secondary); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.temp-hp-row input { width: 42px; font-size: 0.9rem; }
+
+/* ========== DEATH SAVES ========== */
+.death-saves-row {
+  display: flex; justify-content: center; gap: 1.2rem;
+  margin-top: 0.5rem;
+}
+.death-group { text-align: center; }
+.death-group-label {
+  font-family: var(--font-label);
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.25rem;
+}
+.death-dots { display: flex; gap: 0.3rem; justify-content: center; }
+.death-dot {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border-bright);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: transparent;
+}
+.death-dot:hover { border-color: var(--text-secondary); }
+.death-dot.success.filled { background: var(--green); border-color: var(--green); }
+.death-dot.failure.filled { background: var(--red); border-color: var(--red); }
+
+/* ========== INSPIRATION / EXHAUSTION ========== */
+.insp-exh-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 0.6rem; padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.insp-toggle {
+  display: flex; align-items: center; gap: 0.4rem; cursor: pointer;
+  font-family: var(--font-label); font-size: 0.75rem;
+  color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.insp-toggle .insp-diamond {
+  width: 18px; height: 18px;
+  border: 2px solid var(--gold-dim);
+  transform: rotate(45deg);
+  transition: all 0.2s;
+}
+.insp-toggle .insp-diamond.active {
+  background: var(--gold); border-color: var(--gold);
+  box-shadow: 0 0 8px var(--gold-glow);
+}
+.exh-row {
+  display: flex; align-items: center; gap: 0.3rem;
+  font-family: var(--font-label); font-size: 0.75rem;
+  color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.exh-row input { width: 32px; font-size: 0.85rem; }
+
+/* ========== SAVING THROWS ========== */
+.save-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+}
+.save-row .prof-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-dim);
+  margin-right: 0.5rem;
+  flex-shrink: 0;
+}
+.save-row .prof-dot.proficient { background: var(--gold); border-color: var(--gold); }
+.save-name { flex: 1; font-family: var(--font-body); color: var(--text-secondary); }
+.save-bonus { font-family: var(--font-heading); font-weight: 600; min-width: 2rem; text-align: right; }
+
+/* ========== SKILLS ========== */
+.skill-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.2rem 0;
+  font-size: 0.85rem;
+}
+.skill-row:hover { background: var(--bg-card-hover); margin: 0 -0.5rem; padding: 0.2rem 0.5rem; border-radius: 3px; }
+.skill-prof {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-dim);
+  margin-right: 0.5rem;
+  flex-shrink: 0;
+}
+.skill-prof.proficient { background: var(--gold); border-color: var(--gold); }
+.skill-prof.expertise {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--gold);
+}
+.skill-name { flex: 1; color: var(--text-secondary); }
+.skill-ability { color: var(--text-dim); font-size: 0.72rem; font-family: var(--font-label); margin-right: 0.5rem; text-transform: uppercase; }
+.skill-bonus { font-family: var(--font-heading); font-weight: 600; min-width: 2rem; text-align: right; }
+
+/* ========== ATTACKS ========== */
+.attack-item {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.attack-item:last-child { border-bottom: none; }
+.attack-name { font-family: var(--font-heading); font-size: 0.9rem; color: var(--text); }
+.attack-details {
+  display: flex; gap: 1rem;
+  font-size: 0.82rem; color: var(--text-secondary);
+  margin-top: 0.15rem;
+}
+.attack-hit { color: var(--gold); font-weight: 600; }
+.attack-damage { color: var(--red-bright); }
+.attack-props { color: var(--text-dim); font-size: 0.75rem; margin-top: 0.1rem; }
+
+/* ========== SPELL SLOTS ========== */
+.spell-slot-level {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+.slot-level-num {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  min-width: 2rem;
+}
+.slot-dots { display: flex; gap: 0.25rem; }
+.slot-dot {
+  width: 16px; height: 16px;
+  border: 2px solid var(--blue);
+  border-radius: 3px;
+  transform: rotate(45deg);
+  cursor: pointer;
+  transition: all 0.2s;
+  background: transparent;
+}
+.slot-dot.filled {
+  background: var(--blue);
+  box-shadow: 0 0 6px rgba(90, 122, 187, 0.4);
+}
+.slot-dot:hover { border-color: var(--gold); }
+
+/* ========== SPELLS LIST ========== */
+.spell-level-group { margin-bottom: 0.6rem; }
+.spell-level-header {
+  font-family: var(--font-label);
+  font-size: 0.72rem;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.25rem;
+}
+.spell-item {
+  padding: 0.25rem 0;
+  font-size: 0.85rem;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.spell-item-name { color: var(--text); }
+.spell-item-meta { color: var(--text-dim); font-size: 0.75rem; }
+
+/* ========== FEATURES ========== */
+.feature-item { padding: 0.4rem 0; border-bottom: 1px solid var(--border); }
+.feature-item:last-child { border-bottom: none; }
+.feature-name {
+  font-family: var(--font-heading);
+  font-size: 0.88rem;
+  color: var(--text);
+  cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.feature-name::after { content: '+'; color: var(--text-dim); font-size: 0.75rem; transition: transform 0.2s; }
+.feature-item.open .feature-name::after { content: '−'; }
+.feature-desc {
+  display: none;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-top: 0.3rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--border);
+  line-height: 1.5;
+}
+.feature-item.open .feature-desc { display: block; }
+.feature-desc p { margin-bottom: 0.4rem; }
+.feature-source { font-size: 0.7rem; color: var(--text-dim); font-style: italic; }
+
+/* ========== EQUIPMENT ========== */
+.equip-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.equip-item:last-child { border-bottom: none; }
+.equip-name { color: var(--text); }
+.equip-name.rarity-uncommon { color: var(--rarity-uncommon); }
+.equip-name.rarity-rare { color: var(--rarity-rare); }
+.equip-name.rarity-veryRare { color: var(--rarity-veryRare); }
+.equip-name.rarity-legendary { color: var(--rarity-legendary); }
+.equip-badges { display: flex; gap: 0.3rem; }
+.equip-badge {
+  font-family: var(--font-label);
+  font-size: 0.6rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.badge-equipped { background: rgba(74, 140, 90, 0.2); color: var(--green); border: 1px solid rgba(74, 140, 90, 0.3); }
+.badge-attuned { background: rgba(154, 106, 204, 0.2); color: var(--purple); border: 1px solid rgba(154, 106, 204, 0.3); }
+
+/* ========== INVENTORY / LOOT ========== */
+.inv-item {
+  display: flex; justify-content: space-between;
+  padding: 0.2rem 0; font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.inv-qty { color: var(--text-dim); font-size: 0.8rem; }
+
+/* ========== CURRENCY ========== */
+.currency-row {
+  display: flex; gap: 0.6rem; justify-content: center;
+  flex-wrap: wrap;
+}
+.coin {
+  display: flex; align-items: center; gap: 0.3rem;
+  font-family: var(--font-heading); font-size: 0.9rem;
+}
+.coin-icon {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; font-weight: 700;
+  font-family: var(--font-label);
+}
+.coin-pp .coin-icon { background: #b0b8c8; color: #1a1a2e; }
+.coin-gp .coin-icon { background: var(--gold); color: #1a1a2e; }
+.coin-ep .coin-icon { background: #8a9aaa; color: #1a1a2e; }
+.coin-sp .coin-icon { background: #c0c0c0; color: #1a1a2e; }
+.coin-cp .coin-icon { background: #b87333; color: #1a1a2e; }
+
+/* ========== PROFICIENCIES ========== */
+.prof-section { margin-bottom: 0.4rem; }
+.prof-label {
+  font-family: var(--font-label);
+  font-size: 0.68rem;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.prof-values { font-size: 0.85rem; color: var(--text-secondary); }
+
+/* ========== FULL WIDTH SECTIONS ========== */
+.full-width { grid-column: 1 / -1; }
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<!-- ========== UPLOAD SCREEN ========== -->
+<div id="upload-screen">
+  <div class="upload-container">
+    <div class="upload-sigil"></div>
+    <div class="upload-title">Character Codex</div>
+    <div class="upload-subtitle">Upload a Foundry VTT character JSON to view your sheet</div>
+    <div class="drop-zone" id="drop-zone">
+      <div class="drop-zone-text">
+        Drop JSON file here or click to browse
+        <span>Accepts Foundry VTT Actor exports (.json)</span>
+      </div>
+      <input type="file" id="file-input" accept=".json">
+    </div>
+    <div class="stored-chars" id="stored-chars"></div>
+  </div>
+</div>
+
+<!-- ========== CHARACTER SHEET ========== -->
+<div id="character-sheet">
+  <div class="sheet-toolbar">
+    <button class="toolbar-btn" id="btn-back">Load Character</button>
+    <button class="toolbar-btn" id="btn-export">Export JSON</button>
+  </div>
+  <div class="sheet-header">
+    <div class="char-name" id="char-name"></div>
+    <div class="char-info-line" id="char-info"></div>
+  </div>
+  <div class="abilities-row" id="abilities-row"></div>
+  <div class="sheet-body">
+    <!-- LEFT COLUMN -->
+    <div class="col-left">
+      <div class="combat-stats" id="combat-stats"></div>
+      <div class="card hp-section" id="hp-section"></div>
+      <div class="card" id="insp-exh-card"></div>
+    </div>
+    <!-- MIDDLE COLUMN -->
+    <div class="col-mid">
+      <div class="card" id="saves-card"></div>
+      <div class="card" id="skills-card"></div>
+      <div class="card" id="profs-card"></div>
+    </div>
+    <!-- RIGHT COLUMN -->
+    <div class="col-right">
+      <div class="card" id="attacks-card"></div>
+      <div class="card" id="spell-slots-card" style="display:none"></div>
+      <div class="card" id="spells-card" style="display:none"></div>
+      <div class="card" id="features-card"></div>
+      <div class="card" id="equipment-card"></div>
+      <div class="card" id="inventory-card"></div>
+      <div class="card" id="currency-card"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== CONSTANTS ========== */
+const ABILITY_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
+const ABILITY_SHORT = { str: 'STR', dex: 'DEX', con: 'CON', int: 'INT', wis: 'WIS', cha: 'CHA' };
+const SKILL_MAP = {
+  acr: { name: 'Acrobatics', ability: 'dex' }, ani: { name: 'Animal Handling', ability: 'wis' },
+  arc: { name: 'Arcana', ability: 'int' }, ath: { name: 'Athletics', ability: 'str' },
+  dec: { name: 'Deception', ability: 'cha' }, his: { name: 'History', ability: 'int' },
+  ins: { name: 'Insight', ability: 'wis' }, itm: { name: 'Intimidation', ability: 'cha' },
+  inv: { name: 'Investigation', ability: 'int' }, med: { name: 'Medicine', ability: 'wis' },
+  nat: { name: 'Nature', ability: 'int' }, prc: { name: 'Perception', ability: 'wis' },
+  prf: { name: 'Performance', ability: 'cha' }, per: { name: 'Persuasion', ability: 'cha' },
+  rel: { name: 'Religion', ability: 'int' }, slt: { name: 'Sleight of Hand', ability: 'dex' },
+  ste: { name: 'Stealth', ability: 'dex' }, sur: { name: 'Survival', ability: 'wis' }
+};
+const SCHOOL_NAMES = { abj:'Abjuration', con:'Conjuration', div:'Divination', enc:'Enchantment', evo:'Evocation', ill:'Illusion', nec:'Necromancy', trs:'Transmutation' };
+const PROP_NAMES = { fin:'Finesse', lgt:'Light', hvy:'Heavy', two:'Two-Handed', ver:'Versatile', thr:'Thrown', amm:'Ammunition', rch:'Reach', lod:'Loading', mgc:'Magical', ret:'Returning', spc:'Special' };
+const TOOL_NAMES = { navg:"Navigator's Tools", thief:"Thieves' Tools", calligrapher:"Calligrapher's Supplies", disg:'Disguise Kit', pois:"Poisoner's Kit", herb:'Herbalism Kit', alchemist:"Alchemist's Supplies", brewer:"Brewer's Supplies", carpenter:"Carpenter's Tools", cartographer:"Cartographer's Tools", cobbler:"Cobbler's Tools", cook:"Cook's Utensils", glassblower:"Glassblower's Tools", jeweler:"Jeweler's Tools", leatherworker:"Leatherworker's Tools", mason:"Mason's Tools", painter:"Painter's Supplies", potter:"Potter's Tools", smith:"Smith's Tools", tinker:"Tinker's Tools", weaver:"Weaver's Tools", woodcarver:"Woodcarver's Tools" };
+const WEAPON_PROF = { sim: 'Simple', mar: 'Martial' };
+const ARMOR_PROF = { lgt: 'Light', med: 'Medium', hvy: 'Heavy', shl: 'Shields' };
+const LANG_NAMES = { common:'Common', dwarvish:'Dwarvish', elvish:'Elvish', giant:'Giant', gnomish:'Gnomish', goblin:'Goblin', halfling:'Halfling', orc:'Orc', abyssal:'Abyssal', celestial:'Celestial', draconic:'Draconic', 'deep-speech':'Deep Speech', infernal:'Infernal', primordial:'Primordial', sylvan:'Sylvan', undercommon:'Undercommon', cant:"Thieves' Cant", druidic:'Druidic', sign:'Sign Language' };
+const SIZE_NAMES = { tiny:'Tiny', sm:'Small', med:'Medium', lg:'Large', huge:'Huge', grg:'Gargantuan' };
+
+const SPELL_SLOT_TABLE = {
+  1:[2],2:[3],3:[4,2],4:[4,3],5:[4,3,2],6:[4,3,3],7:[4,3,3,1],8:[4,3,3,2],
+  9:[4,3,3,3,1],10:[4,3,3,3,2],11:[4,3,3,3,2,1],12:[4,3,3,3,2,1],
+  13:[4,3,3,3,2,1,1],14:[4,3,3,3,2,1,1],15:[4,3,3,3,2,1,1,1],
+  16:[4,3,3,3,2,1,1,1],17:[4,3,3,3,2,1,1,1,1],18:[4,3,3,3,3,1,1,1,1],
+  19:[4,3,3,3,3,2,1,1,1],20:[4,3,3,3,3,2,2,1,1]
+};
+
+/* ========== UTILITIES ========== */
+function mod(score) { return Math.floor((score - 10) / 2); }
+function modStr(v) { return v >= 0 ? `+${v}` : `${v}`; }
+function profBonus(level) { return Math.floor((level - 1) / 4) + 2; }
+function sanitizeHTML(html) {
+  const div = document.createElement('div');
+  div.innerHTML = html || '';
+  div.querySelectorAll('script,style,iframe,object,embed').forEach(el => el.remove());
+  return div.innerHTML;
+}
+
+/* ========== CHARACTER PARSER ========== */
+function parseCharacter(data) {
+  const items = data.items || [];
+  const sys = data.system;
+  const raceItem = items.find(i => i.type === 'race');
+  const bgItem = items.find(i => i.type === 'background');
+  const classItems = items.filter(i => i.type === 'class')
+    .map(c => ({
+      name: c.name, levels: c.system?.levels || 1,
+      hitDice: c.system?.hitDice || 'd8', id: c._id,
+      isOriginal: c._id === sys.details?.originalClass,
+      spellcasting: c.system?.spellcasting?.progression || 'none'
+    })).sort((a, b) => b.isOriginal - a.isOriginal);
+
+  const subclassItems = items.filter(i => i.type === 'subclass')
+    .map(s => ({ name: s.name, classId: s.system?.classIdentifier }));
+
+  const totalLevel = classItems.reduce((sum, c) => sum + c.levels, 0) || 1;
+  const prof = profBonus(totalLevel);
+
+  // Abilities
+  const abilities = {};
+  for (const [key, d] of Object.entries(sys.abilities || {})) {
+    const m = mod(d.value);
+    abilities[key] = { score: d.value, modifier: m, proficient: d.proficient >= 1, saveMod: m + (d.proficient >= 1 ? prof : 0) };
+  }
+
+  // Skills
+  const skills = {};
+  for (const [key, d] of Object.entries(sys.skills || {})) {
+    const ab = d.ability || SKILL_MAP[key]?.ability || 'str';
+    const am = abilities[ab]?.modifier || 0;
+    let bonus = am;
+    if (d.value >= 2) bonus += prof * 2;
+    else if (d.value >= 1) bonus += prof;
+    else if (d.value >= 0.5) bonus += Math.floor(prof / 2);
+    skills[key] = { ability: ab, proficiency: d.value, bonus };
+  }
+
+  // Max HP calculation
+  let maxHP = sys.attributes?.hp?.max;
+  if (maxHP === null || maxHP === undefined) {
+    maxHP = 0;
+    for (const cls of classItems) {
+      const die = parseInt(cls.hitDice.replace('d', '')) || 8;
+      const avg = Math.floor(die / 2) + 1;
+      if (cls.isOriginal) {
+        maxHP += die + (cls.levels - 1) * avg;
+      } else {
+        maxHP += cls.levels * avg;
+      }
+      maxHP += cls.levels * (abilities.con?.modifier || 0);
+    }
+  }
+
+  // AC calculation
+  let ac = 10 + (abilities.dex?.modifier || 0);
+  const equippedArmor = items.filter(i => i.type === 'equipment' && i.system?.equipped);
+  for (const item of equippedArmor) {
+    const armorVal = item.system?.armor?.value;
+    const armorType = item.system?.type?.value;
+    const magBonus = item.system?.magicalBonus || 0;
+    if (armorVal && armorType === 'light') {
+      ac = armorVal + (abilities.dex?.modifier || 0) + magBonus;
+    } else if (armorVal && armorType === 'medium') {
+      ac = armorVal + Math.min(abilities.dex?.modifier || 0, 2) + magBonus;
+    } else if (armorVal && armorType === 'heavy') {
+      ac = armorVal + magBonus;
+    }
+  }
+  // Add shield bonus
+  for (const item of equippedArmor) {
+    if (item.system?.type?.value === 'shield') {
+      ac += 2 + (item.system?.magicalBonus || 0);
+    }
+  }
+  // Check item effects for AC bonuses (Ring of Protection, Cloak of Protection, etc.)
+  for (const item of equippedArmor) {
+    const effects = item.effects || [];
+    for (const eff of effects) {
+      if (!eff.disabled) {
+        for (const change of (eff.changes || [])) {
+          if (change.key === 'system.attributes.ac.bonus' && change.mode === 2) {
+            ac += parseInt(change.value) || 0;
+          }
+        }
+      }
+    }
+  }
+
+  // Speed
+  const speed = sys.attributes?.movement?.walk || 30;
+
+  // Initiative
+  let initiative = abilities.dex?.modifier || 0;
+  // Check for Alert feat
+  const hasAlert = items.some(i => i.type === 'feat' && i.name === 'Alert');
+  if (hasAlert) initiative += prof;
+
+  // Spell slot calculation
+  let casterLevel = 0;
+  for (const cls of classItems) {
+    const prog = cls.spellcasting;
+    if (prog === 'full') casterLevel += cls.levels;
+    else if (prog === 'half') casterLevel += Math.floor(cls.levels / 2);
+    else if (prog === 'third') casterLevel += Math.floor(cls.levels / 3);
+    else if (prog === 'artificer') casterLevel += Math.ceil(cls.levels / 2);
+  }
+  // Also check subclasses for third-caster (Eldritch Knight, Arcane Trickster)
+  for (const sub of subclassItems) {
+    const name = sub.name?.toLowerCase() || '';
+    if (name.includes('eldritch knight') || name.includes('arcane trickster')) {
+      const parentClass = classItems.find(c => c.name.toLowerCase().includes(sub.classId));
+      if (parentClass && parentClass.spellcasting === 'none') {
+        casterLevel += Math.floor(parentClass.levels / 3);
+      }
+    }
+  }
+
+  const calculatedSlots = SPELL_SLOT_TABLE[casterLevel] || [];
+  const spellSlots = {};
+  for (let i = 1; i <= 9; i++) {
+    const override = sys.spells?.[`spell${i}`]?.value || 0;
+    const calc = calculatedSlots[i - 1] || 0;
+    spellSlots[i] = override || calc;
+  }
+
+  // Weapons
+  const weapons = items.filter(i => i.type === 'weapon').map(w => {
+    const base = w.system?.damage?.base || {};
+    const magBonus = w.system?.magicalBonus || 0;
+    const props = Array.isArray(w.system?.properties) ? w.system.properties : [];
+    const isFinesse = props.includes('fin');
+    const typeVal = w.system?.type?.value || '';
+    const isRanged = typeVal.includes('R') || typeVal.includes('ranged');
+    let abilityMod;
+    if (isFinesse) abilityMod = Math.max(abilities.str?.modifier || 0, abilities.dex?.modifier || 0);
+    else if (isRanged) abilityMod = abilities.dex?.modifier || 0;
+    else abilityMod = abilities.str?.modifier || 0;
+    const attackBonus = abilityMod + prof + magBonus;
+    const dmgBonus = abilityMod + magBonus;
+    let damageStr = '';
+    if (base.denomination) {
+      damageStr = `${base.number || 1}d${base.denomination}`;
+      if (dmgBonus > 0) damageStr += ` + ${dmgBonus}`;
+      else if (dmgBonus < 0) damageStr += ` - ${Math.abs(dmgBonus)}`;
+      if (base.types?.length) damageStr += ` ${base.types[0]}`;
+    }
+    const range = w.system?.range;
+    let rangeStr = '';
+    if (range?.value) rangeStr = range.long ? `${range.value}/${range.long} ft` : `${range.value} ft`;
+    return { name: w.name, attackBonus, damage: damageStr, properties: props, range: rangeStr, equipped: w.system?.equipped };
+  });
+
+  // Spells
+  const spells = items.filter(i => i.type === 'spell').map(s => ({
+    name: s.name, level: s.system?.level ?? 0,
+    school: s.system?.school || '',
+    preparation: s.system?.preparation?.mode || 'prepared',
+    prepared: s.system?.preparation?.prepared ?? true,
+    components: s.system?.components || {},
+    activation: s.system?.activation?.type || 'action'
+  })).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+
+  // Feats
+  const feats = items.filter(i => i.type === 'feat').map(f => ({
+    name: f.name, description: f.system?.description?.value || '',
+    type: f.system?.type?.value || '', subtype: f.system?.type?.subtype || '',
+    requirements: f.system?.requirements || ''
+  }));
+
+  // Equipment
+  const equipment = items.filter(i => i.type === 'equipment').map(e => ({
+    name: e.name, equipped: e.system?.equipped,
+    attuned: e.system?.attuned, attunement: e.system?.attunement,
+    rarity: e.system?.rarity || 'common',
+    type: e.system?.type?.value || ''
+  }));
+
+  // Consumables & Loot
+  const consumables = items.filter(i => i.type === 'consumable').map(c => ({ name: c.name, quantity: c.system?.quantity || 1 }));
+  const loot = items.filter(i => i.type === 'loot').map(l => ({ name: l.name, quantity: l.system?.quantity || 1 }));
+
+  // Languages
+  const langValues = sys.traits?.languages?.value || [];
+  const langCustom = sys.traits?.languages?.custom || '';
+  const languages = langValues.map(l => LANG_NAMES[l] || l).concat(langCustom ? langCustom.split(';').map(s => s.trim()).filter(Boolean) : []);
+
+  // Weapon profs
+  const wpValue = sys.traits?.weaponProf?.value || [];
+  const wpCustom = sys.traits?.weaponProf?.custom || '';
+  const weaponProfNames = wpValue.map(v => WEAPON_PROF[v] || v).concat(wpCustom ? wpCustom.split(';').map(s=>s.trim()).filter(Boolean) : []);
+  const masteries = sys.traits?.weaponProf?.mastery?.value || [];
+
+  // Armor profs
+  const apValue = sys.traits?.armorProf?.value || [];
+  const apCustom = sys.traits?.armorProf?.custom || '';
+  const armorProfNames = apValue.map(v => ARMOR_PROF[v] || v).concat(apCustom ? apCustom.split(';').map(s=>s.trim()).filter(Boolean) : []);
+
+  // Tool profs
+  const toolProfs = Object.entries(sys.tools || {}).map(([k, v]) => ({
+    name: TOOL_NAMES[k] || k, proficiency: v.value
+  }));
+
+  return {
+    name: data.name, race: raceItem?.name || 'Unknown Race',
+    classes: classItems, subclasses: subclassItems,
+    background: bgItem?.name || '', alignment: sys.details?.alignment || '',
+    xp: sys.details?.xp?.value || 0, totalLevel, proficiencyBonus: prof,
+    abilities, skills,
+    hp: { current: sys.attributes?.hp?.value ?? 0, max: maxHP, temp: sys.attributes?.hp?.temp || 0, tempmax: sys.attributes?.hp?.tempmax || 0 },
+    ac, initiative, speed: speed || 30,
+    weapons, spells, spellSlots, feats, equipment, consumables, loot,
+    currency: sys.currency || {},
+    languages, weaponProfs: weaponProfNames, armorProfs: armorProfNames,
+    toolProfs, masteries,
+    inspiration: sys.attributes?.inspiration || false,
+    exhaustion: sys.attributes?.exhaustion || 0,
+    deathSaves: { success: sys.attributes?.death?.success || 0, failure: sys.attributes?.death?.failure || 0 },
+    size: SIZE_NAMES[sys.traits?.size] || 'Medium'
+  };
+}
+
+/* ========== STATE ========== */
+let currentChar = null;
+let charState = {}; // mutable overrides
+
+function getStorageKey() { return currentChar ? `dnd-sheet-${currentChar.name}` : null; }
+
+function saveState() {
+  if (!getStorageKey()) return;
+  localStorage.setItem(getStorageKey(), JSON.stringify(charState));
+}
+
+function loadState() {
+  const key = getStorageKey();
+  if (!key) return;
+  try { charState = JSON.parse(localStorage.getItem(key)) || {}; } catch { charState = {}; }
+}
+
+function saveCharData(data) {
+  const list = JSON.parse(localStorage.getItem('dnd-sheet-chars') || '[]');
+  const name = data.name;
+  const idx = list.findIndex(c => c.name === name);
+  const entry = { name, data, timestamp: Date.now() };
+  if (idx >= 0) list[idx] = entry; else list.push(entry);
+  localStorage.setItem('dnd-sheet-chars', JSON.stringify(list));
+}
+
+function getStoredChars() {
+  try { return JSON.parse(localStorage.getItem('dnd-sheet-chars') || '[]'); } catch { return []; }
+}
+
+function deleteStoredChar(name) {
+  let list = getStoredChars();
+  list = list.filter(c => c.name !== name);
+  localStorage.setItem('dnd-sheet-chars', JSON.stringify(list));
+  localStorage.removeItem(`dnd-sheet-${name}`);
+}
+
+/* ========== RENDERER ========== */
+function renderSheet(char) {
+  currentChar = char;
+  loadState();
+
+  // Initialize state defaults
+  if (charState.hp === undefined) charState.hp = char.hp.current;
+  if (charState.hpMax === undefined) charState.hpMax = char.hp.max;
+  if (charState.temp === undefined) charState.temp = char.hp.temp;
+  if (charState.inspiration === undefined) charState.inspiration = char.inspiration;
+  if (charState.exhaustion === undefined) charState.exhaustion = char.exhaustion;
+  if (charState.deathSuccess === undefined) charState.deathSuccess = char.deathSaves.success;
+  if (charState.deathFailure === undefined) charState.deathFailure = char.deathSaves.failure;
+  if (!charState.slotsUsed) charState.slotsUsed = {};
+  saveState();
+
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('character-sheet').style.display = 'block';
+
+  // Header
+  document.getElementById('char-name').textContent = char.name;
+  const classStr = char.classes.map(c => {
+    const sub = char.subclasses.find(s => s.classId === c.name.toLowerCase());
+    return sub ? `${c.name} (${sub.name}) ${c.levels}` : `${c.name} ${c.levels}`;
+  }).join(' / ');
+  const infoParts = [char.race, classStr, char.background, char.alignment].filter(Boolean);
+  document.getElementById('char-info').innerHTML = infoParts.join('<span class="sep"> · </span>');
+
+  renderAbilities(char);
+  renderCombatStats(char);
+  renderHP(char);
+  renderInspExh(char);
+  renderSaves(char);
+  renderSkills(char);
+  renderProfs(char);
+  renderAttacks(char);
+  renderSpellSlots(char);
+  renderSpells(char);
+  renderFeatures(char);
+  renderEquipment(char);
+  renderInventory(char);
+  renderCurrency(char);
+}
+
+function renderAbilities(char) {
+  const row = document.getElementById('abilities-row');
+  row.innerHTML = '';
+  for (const key of ['str','dex','con','int','wis','cha']) {
+    const a = char.abilities[key];
+    if (!a) continue;
+    const block = document.createElement('div');
+    block.className = `ability-block${a.proficient ? ' save-prof' : ''}`;
+    block.innerHTML = `
+      <div class="ability-name">${ABILITY_SHORT[key]}</div>
+      <div class="ability-mod">${modStr(a.modifier)}</div>
+      <div class="ability-score">${a.score}</div>
+      <div class="ability-save">Save ${modStr(a.saveMod)}</div>`;
+    row.appendChild(block);
+  }
+}
+
+function renderCombatStats(char) {
+  const el = document.getElementById('combat-stats');
+  el.innerHTML = `
+    <div class="stat-box"><div class="stat-label">Armor Class</div><div class="stat-value">${char.ac}</div></div>
+    <div class="stat-box"><div class="stat-label">Initiative</div><div class="stat-value">${modStr(char.initiative)}</div></div>
+    <div class="stat-box"><div class="stat-label">Speed</div><div class="stat-value">${char.speed} ft</div></div>
+    <div class="stat-box"><div class="stat-label">Proficiency</div><div class="stat-value">${modStr(char.proficiencyBonus)}</div></div>`;
+}
+
+function renderHP(char) {
+  const el = document.getElementById('hp-section');
+  const pct = Math.max(0, Math.min(100, (charState.hp / charState.hpMax) * 100));
+  el.innerHTML = `
+    <div class="card-title">Hit Points</div>
+    <div class="hp-bar-track"><div class="hp-bar-fill" style="width:${pct}%"></div></div>
+    <div class="hp-inputs">
+      <input type="number" class="hp-current-input" id="hp-current" value="${charState.hp}" min="0">
+      <span class="hp-sep">/</span>
+      <input type="number" class="hp-max-display" id="hp-max" value="${charState.hpMax}" min="0">
+    </div>
+    <div class="temp-hp-row">
+      <label>Temp HP</label>
+      <input type="number" id="hp-temp" value="${charState.temp}" min="0">
+    </div>
+    <div class="death-saves-row">
+      <div class="death-group">
+        <div class="death-group-label">Successes</div>
+        <div class="death-dots" id="death-success">${[0,1,2].map(i => `<div class="death-dot success${i < charState.deathSuccess ? ' filled' : ''}" data-idx="${i}"></div>`).join('')}</div>
+      </div>
+      <div class="death-group">
+        <div class="death-group-label">Failures</div>
+        <div class="death-dots" id="death-failure">${[0,1,2].map(i => `<div class="death-dot failure${i < charState.deathFailure ? ' filled' : ''}" data-idx="${i}"></div>`).join('')}</div>
+      </div>
+    </div>`;
+
+  // HP inputs
+  document.getElementById('hp-current').addEventListener('change', e => {
+    charState.hp = parseInt(e.target.value) || 0; saveState(); updateHPBar();
+  });
+  document.getElementById('hp-max').addEventListener('change', e => {
+    charState.hpMax = parseInt(e.target.value) || 1; saveState(); updateHPBar();
+  });
+  document.getElementById('hp-temp').addEventListener('change', e => {
+    charState.temp = parseInt(e.target.value) || 0; saveState();
+  });
+
+  // Death saves
+  document.getElementById('death-success').querySelectorAll('.death-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const idx = parseInt(dot.dataset.idx);
+      charState.deathSuccess = charState.deathSuccess === idx + 1 ? idx : idx + 1;
+      saveState(); renderHP(char);
+    });
+  });
+  document.getElementById('death-failure').querySelectorAll('.death-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const idx = parseInt(dot.dataset.idx);
+      charState.deathFailure = charState.deathFailure === idx + 1 ? idx : idx + 1;
+      saveState(); renderHP(char);
+    });
+  });
+}
+
+function updateHPBar() {
+  const pct = Math.max(0, Math.min(100, (charState.hp / charState.hpMax) * 100));
+  const bar = document.querySelector('.hp-bar-fill');
+  if (bar) bar.style.width = pct + '%';
+}
+
+function renderInspExh(char) {
+  const el = document.getElementById('insp-exh-card');
+  el.innerHTML = `
+    <div class="insp-exh-row">
+      <div class="insp-toggle" id="insp-toggle">
+        <div class="insp-diamond${charState.inspiration ? ' active' : ''}"></div>
+        Inspiration
+      </div>
+      <div class="exh-row">
+        Exhaustion
+        <input type="number" id="exhaustion-input" value="${charState.exhaustion}" min="0" max="6">
+      </div>
+    </div>`;
+  document.getElementById('insp-toggle').addEventListener('click', () => {
+    charState.inspiration = !charState.inspiration; saveState(); renderInspExh(char);
+  });
+  document.getElementById('exhaustion-input').addEventListener('change', e => {
+    charState.exhaustion = Math.max(0, Math.min(6, parseInt(e.target.value) || 0)); saveState();
+  });
+}
+
+function renderSaves(char) {
+  const el = document.getElementById('saves-card');
+  let html = '<div class="card-title">Saving Throws</div>';
+  for (const key of ['str','dex','con','int','wis','cha']) {
+    const a = char.abilities[key];
+    if (!a) continue;
+    html += `<div class="save-row">
+      <div class="prof-dot${a.proficient ? ' proficient' : ''}"></div>
+      <span class="save-name">${ABILITY_NAMES[key]}</span>
+      <span class="save-bonus">${modStr(a.saveMod)}</span>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderSkills(char) {
+  const el = document.getElementById('skills-card');
+  let html = '<div class="card-title">Skills</div>';
+  const sorted = Object.entries(char.skills).sort((a, b) => {
+    const na = SKILL_MAP[a[0]]?.name || a[0];
+    const nb = SKILL_MAP[b[0]]?.name || b[0];
+    return na.localeCompare(nb);
+  });
+  for (const [key, sk] of sorted) {
+    const name = SKILL_MAP[key]?.name || key;
+    let profClass = '';
+    if (sk.proficiency >= 2) profClass = 'expertise';
+    else if (sk.proficiency >= 1) profClass = 'proficient';
+    html += `<div class="skill-row">
+      <div class="skill-prof ${profClass}"></div>
+      <span class="skill-name">${name}</span>
+      <span class="skill-ability">${ABILITY_SHORT[sk.ability] || ''}</span>
+      <span class="skill-bonus">${modStr(sk.bonus)}</span>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderProfs(char) {
+  const el = document.getElementById('profs-card');
+  let html = '<div class="card-title">Proficiencies & Languages</div>';
+  if (char.languages.length) {
+    html += `<div class="prof-section"><div class="prof-label">Languages</div><div class="prof-values">${char.languages.join(', ')}</div></div>`;
+  }
+  if (char.armorProfs.length) {
+    html += `<div class="prof-section"><div class="prof-label">Armor</div><div class="prof-values">${char.armorProfs.join(', ')}</div></div>`;
+  }
+  if (char.weaponProfs.length) {
+    html += `<div class="prof-section"><div class="prof-label">Weapons</div><div class="prof-values">${char.weaponProfs.join(', ')}</div></div>`;
+  }
+  if (char.masteries.length) {
+    html += `<div class="prof-section"><div class="prof-label">Weapon Masteries</div><div class="prof-values">${char.masteries.join(', ')}</div></div>`;
+  }
+  if (char.toolProfs.length) {
+    html += `<div class="prof-section"><div class="prof-label">Tools</div><div class="prof-values">${char.toolProfs.map(t => t.name).join(', ')}</div></div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderAttacks(char) {
+  const el = document.getElementById('attacks-card');
+  let html = '<div class="card-title">Attacks</div>';
+  for (const w of char.weapons) {
+    const propStr = w.properties.map(p => PROP_NAMES[p] || p).filter(p => p !== 'Magical').join(', ');
+    html += `<div class="attack-item">
+      <div class="attack-name">${w.name}</div>
+      <div class="attack-details">
+        <span class="attack-hit">${modStr(w.attackBonus)} to hit</span>
+        ${w.damage ? `<span class="attack-damage">${w.damage}</span>` : ''}
+        ${w.range ? `<span>${w.range}</span>` : ''}
+      </div>
+      ${propStr ? `<div class="attack-props">${propStr}</div>` : ''}
+    </div>`;
+  }
+  if (!char.weapons.length) html += '<div style="color:var(--text-dim);font-size:0.85rem;">No weapons</div>';
+  el.innerHTML = html;
+}
+
+function renderSpellSlots(char) {
+  const el = document.getElementById('spell-slots-card');
+  const hasSlots = Object.values(char.spellSlots).some(v => v > 0);
+  if (!hasSlots) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  let html = '<div class="card-title">Spell Slots</div>';
+  for (let lvl = 1; lvl <= 9; lvl++) {
+    const max = char.spellSlots[lvl];
+    if (!max) continue;
+    const used = charState.slotsUsed[lvl] || 0;
+    html += `<div class="spell-slot-level" data-level="${lvl}">
+      <span class="slot-level-num">${lvl}${ordinal(lvl)}</span>
+      <div class="slot-dots">${Array.from({length: max}, (_, i) =>
+        `<div class="slot-dot${i >= used ? ' filled' : ''}" data-slot="${i}" data-level="${lvl}"></div>`
+      ).join('')}</div>
+    </div>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('.slot-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      const lvl = parseInt(dot.dataset.level);
+      const idx = parseInt(dot.dataset.slot);
+      const max = char.spellSlots[lvl];
+      const used = charState.slotsUsed[lvl] || 0;
+      if (dot.classList.contains('filled')) {
+        charState.slotsUsed[lvl] = idx + 1;
+      } else {
+        charState.slotsUsed[lvl] = idx;
+      }
+      saveState(); renderSpellSlots(char);
+    });
+  });
+}
+
+function ordinal(n) { return n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'; }
+
+function renderSpells(char) {
+  const el = document.getElementById('spells-card');
+  if (!char.spells.length) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  let html = '<div class="card-title">Spells</div>';
+  const groups = {};
+  for (const s of char.spells) {
+    const key = s.level;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(s);
+  }
+  for (const [lvl, spells] of Object.entries(groups).sort((a,b) => a[0] - b[0])) {
+    const label = lvl === '0' ? 'Cantrips' : `Level ${lvl}`;
+    html += `<div class="spell-level-group"><div class="spell-level-header">${label}</div>`;
+    for (const s of spells) {
+      const school = SCHOOL_NAMES[s.school] || '';
+      html += `<div class="spell-item">
+        <span class="spell-item-name">${s.name}</span>
+        <span class="spell-item-meta">${school}</span>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  el.innerHTML = html;
+}
+
+function renderFeatures(char) {
+  const el = document.getElementById('features-card');
+  let html = '<div class="card-title">Features & Traits</div>';
+  for (const f of char.feats) {
+    const sourceLabel = [f.type, f.subtype, f.requirements].filter(Boolean).join(' · ');
+    html += `<div class="feature-item">
+      <div class="feature-name">${f.name}</div>
+      <div class="feature-desc">
+        ${f.description ? sanitizeHTML(f.description) : '<em>No description</em>'}
+        ${sourceLabel ? `<div class="feature-source">${sourceLabel}</div>` : ''}
+      </div>
+    </div>`;
+  }
+  if (!char.feats.length) html += '<div style="color:var(--text-dim);font-size:0.85rem;">No features</div>';
+  el.innerHTML = html;
+  el.querySelectorAll('.feature-name').forEach(name => {
+    name.addEventListener('click', () => name.parentElement.classList.toggle('open'));
+  });
+}
+
+function renderEquipment(char) {
+  const el = document.getElementById('equipment-card');
+  let html = '<div class="card-title">Equipment</div>';
+  for (const e of char.equipment) {
+    const rClass = e.rarity && e.rarity !== 'common' ? ` rarity-${e.rarity}` : '';
+    html += `<div class="equip-item">
+      <span class="equip-name${rClass}">${e.name}</span>
+      <div class="equip-badges">
+        ${e.equipped ? '<span class="equip-badge badge-equipped">Equipped</span>' : ''}
+        ${e.attuned ? '<span class="equip-badge badge-attuned">Attuned</span>' : ''}
+      </div>
+    </div>`;
+  }
+  if (!char.equipment.length) html += '<div style="color:var(--text-dim);font-size:0.85rem;">No equipment</div>';
+  el.innerHTML = html;
+}
+
+function renderInventory(char) {
+  const el = document.getElementById('inventory-card');
+  const allItems = [...char.consumables, ...char.loot];
+  let html = '<div class="card-title">Inventory</div>';
+  for (const item of allItems) {
+    html += `<div class="inv-item">
+      <span>${item.name}</span>
+      ${item.quantity > 1 ? `<span class="inv-qty">x${item.quantity}</span>` : ''}
+    </div>`;
+  }
+  if (!allItems.length) html += '<div style="color:var(--text-dim);font-size:0.85rem;">Empty</div>';
+  el.innerHTML = html;
+}
+
+function renderCurrency(char) {
+  const el = document.getElementById('currency-card');
+  const c = char.currency;
+  el.innerHTML = `<div class="card-title">Currency</div>
+    <div class="currency-row">
+      ${c.pp ? `<div class="coin coin-pp"><div class="coin-icon">PP</div>${c.pp}</div>` : ''}
+      ${c.gp ? `<div class="coin coin-gp"><div class="coin-icon">GP</div>${c.gp}</div>` : ''}
+      ${c.ep ? `<div class="coin coin-ep"><div class="coin-icon">EP</div>${c.ep}</div>` : ''}
+      ${c.sp ? `<div class="coin coin-sp"><div class="coin-icon">SP</div>${c.sp}</div>` : ''}
+      ${c.cp ? `<div class="coin coin-cp"><div class="coin-icon">CP</div>${c.cp}</div>` : ''}
+    </div>`;
+}
+
+/* ========== FILE UPLOAD ========== */
+function showUpload() {
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('character-sheet').style.display = 'none';
+  renderStoredChars();
+}
+
+function renderStoredChars() {
+  const container = document.getElementById('stored-chars');
+  const chars = getStoredChars();
+  if (!chars.length) { container.innerHTML = ''; return; }
+  let html = '<h3>Saved Characters</h3>';
+  for (const c of chars) {
+    const data = parseCharacter(c.data);
+    const classStr = data.classes.map(cl => `${cl.name} ${cl.levels}`).join('/');
+    html += `<div style="display:flex;gap:4px;margin-bottom:4px;">
+      <button class="stored-char-btn" data-name="${c.name}">
+        <span>${c.name}</span>
+        <span class="char-info-preview">${data.race} ${classStr}</span>
+      </button>
+      <button class="delete-char-btn" data-name="${c.name}" title="Delete">×</button>
+    </div>`;
+  }
+  container.innerHTML = html;
+  container.querySelectorAll('.stored-char-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const c = chars.find(ch => ch.name === btn.dataset.name);
+      if (c) { const char = parseCharacter(c.data); renderSheet(char); }
+    });
+  });
+  container.querySelectorAll('.delete-char-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteStoredChar(btn.dataset.name);
+      renderStoredChars();
+    });
+  });
+}
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.system || !data.name) { alert('Invalid Foundry VTT character JSON'); return; }
+      saveCharData(data);
+      const char = parseCharacter(data);
+      renderSheet(char);
+    } catch (err) { alert('Error parsing JSON: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* ========== INIT ========== */
+function init() {
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault(); dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+  document.getElementById('btn-back').addEventListener('click', showUpload);
+  document.getElementById('btn-export').addEventListener('click', () => {
+    if (!currentChar) return;
+    const blob = new Blob([JSON.stringify(charState, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${currentChar.name}-state.json`;
+    a.click();
+  });
+
+  renderStoredChars();
+}
+
+init();
+</script>
+</body>
+</html>
